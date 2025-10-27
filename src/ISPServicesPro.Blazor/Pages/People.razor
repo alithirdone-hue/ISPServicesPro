@@ -1,0 +1,1002 @@
+
+
+@page "/people"
+
+@attribute [Authorize(ISPServicesProPermissions.People.Default)]
+@using ISPServicesPro.People
+@using ISPServicesPro.Localization
+@using ISPServicesPro.Shared
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Components.Web
+@using Blazorise
+@using Blazorise.Components
+@using Blazorise.DataGrid
+@using Volo.Abp.BlazoriseUI
+@using Volo.Abp.BlazoriseUI.Components
+@using Volo.Abp.ObjectMapping
+@using Volo.Abp.AspNetCore.Components.Messages
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+
+@using ISPServicesPro.Permissions
+@using Volo.Abp.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components
+@using Volo.Abp.Http.Client
+@inherits ISPServicesProComponentBase
+@inject IPeopleAppService PeopleAppService
+
+@inject IUiMessageService UiMessageService
+@inject AbpBlazorMessageLocalizerHelper<ISPServicesProResource> LH
+@inject IRemoteServiceConfigurationProvider RemoteServiceConfigurationProvider
+@inject NavigationManager NavigationManager
+
+@* ************************* PAGE HEADER ************************* *@
+<PageHeader Title="@L["People"]" BreadcrumbItems="BreadcrumbItems" Toolbar="Toolbar">
+
+</PageHeader>
+
+@* ************************* SEARCH ************************* *@
+<Card>
+    <CardBody>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+        <Row>
+            <div class="col-md-8 col-lg-10">
+                <div class="mb-3">
+                    <Form id="PersonSearchForm">
+                        <Addons>
+                            <Addon AddonType="AddonType.Body">
+                                <TextEdit @bind-Text="@Filter.FilterText"
+                                        Autofocus="true"
+                                        Placeholder="@L["Search"]">
+                                </TextEdit>
+                            </Addon>
+                            <Addon AddonType="AddonType.End">
+                                <SubmitButton Form="PersonSearchForm" Clicked="GetPeopleAsync">
+                                    <Icon Name="IconName.Search" Class="me-1"></Icon>@L["Search"]
+                                </SubmitButton>
+                            </Addon>
+                        </Addons>
+                    </Form>
+                </div>
+            </div>
+                
+                   <div class="col-md-4 col-lg-2">
+            <div class="mb-3">
+               <Button Color="Color.Primary" Outline Style="width:100%" id="AdvancedFilterSectionToggler"
+                         Clicked="@(() => ShowAdvancedFilters = !ShowAdvancedFilters)">@L["Filters"]
+                         <i aria-hidden="true" class="fa ms-1 @(!ShowAdvancedFilters ? "fa-angle-down" : "fa-angle-up")"></i>
+               </Button>
+            </div>
+       </div>
+        
+        <div style="display: @(!ShowAdvancedFilters ? "none" : "block")"  class="mt-3">
+            <Row>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["UserName"]</FieldLabel>
+                        <TextEdit Text="@Filter.UserName" TextChanged="@OnUserNameChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["FirstName"]</FieldLabel>
+                        <TextEdit Text="@Filter.FirstName" TextChanged="@OnFirstNameChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["LastName"]</FieldLabel>
+                        <TextEdit Text="@Filter.LastName" TextChanged="@OnLastNameChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["FullNameArabic"]</FieldLabel>
+                        <TextEdit Text="@Filter.FullNameArabic" TextChanged="@OnFullNameArabicChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Mobile"]</FieldLabel>
+                        <TextEdit Text="@Filter.Mobile" TextChanged="@OnMobileChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Phone"]</FieldLabel>
+                        <TextEdit Text="@Filter.Phone" TextChanged="@OnPhoneChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinBirthDate"]</FieldLabel>
+                        <DateEdit TValue="DateOnly?"
+          Date="@Filter.BirthDateMin"
+          DateChanged="@OnBirthDateMinChangedAsync"
+          Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxBirthDate"]</FieldLabel>
+                        <DateEdit TValue="DateOnly?"
+          Date="@Filter.BirthDateMax"
+          DateChanged="@OnBirthDateMaxChangedAsync"
+          Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinMinBalance"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.MinBalanceMin"
+             ValueChanged="@OnMinBalanceMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxMinBalance"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.MinBalanceMax"
+             ValueChanged="@OnMinBalanceMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinBalance"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.BalanceMin"
+             ValueChanged="@OnBalanceMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxBalance"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.BalanceMax"
+             ValueChanged="@OnBalanceMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Address"]</FieldLabel>
+                        <TextEdit Text="@Filter.Address" TextChanged="@OnAddressChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["PosName"]</FieldLabel>
+                        <TextEdit Text="@Filter.PosName" TextChanged="@OnPosNameChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["IsClosed"]</FieldLabel>
+                        <Select TValue="bool?"
+		SelectedValue="@Filter.IsClosed"
+		SelectedValueChanged="@OnIsClosedChangedAsync">
+
+<SelectItem></SelectItem>
+<SelectItem Value="true">@L["Yes"]</SelectItem>
+<SelectItem Value="false">@L["No"]</SelectItem>
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinClosedDate"]</FieldLabel>
+                        <DateEdit TValue="DateOnly?"
+          Date="@Filter.ClosedDateMin"
+          DateChanged="@OnClosedDateMinChangedAsync"
+          Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxClosedDate"]</FieldLabel>
+                        <DateEdit TValue="DateOnly?"
+          Date="@Filter.ClosedDateMax"
+          DateChanged="@OnClosedDateMaxChangedAsync"
+          Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinOrder"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.OrderMin"
+             ValueChanged="@OnOrderMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxOrder"]</FieldLabel>
+                        <NumericEdit TValue="int?" 
+             Value="@Filter.OrderMax"
+             ValueChanged="@OnOrderMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["IsActive"]</FieldLabel>
+                        <Select TValue="bool?"
+		SelectedValue="@Filter.IsActive"
+		SelectedValueChanged="@OnIsActiveChangedAsync">
+
+<SelectItem></SelectItem>
+<SelectItem Value="true">@L["Yes"]</SelectItem>
+<SelectItem Value="false">@L["No"]</SelectItem>
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Region"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.RegionId"
+		SelectedValueChanged="@OnRegionIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in RegionsCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["IdentityUser"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.IdentityUserId"
+		SelectedValueChanged="@OnIdentityUserIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in IdentityUsersCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["IdentityRole"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.IdentityRoleId"
+		SelectedValueChanged="@OnIdentityRoleIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in IdentityRolesCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+            </Row>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+        </div>
+
+        </Row>
+
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+    </CardBody>
+</Card>
+
+@* ************************* DATA GRID ************************* *@
+<Card>
+    <CardBody>        
+        @if (SelectedPeople.Any())
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                @if (AllPeopleSelected)
+                {
+                    <p class="lead mb-0">
+                        @L["AllItemsAreSelected", TotalCount]
+                    </p>
+                }
+                else
+                {
+                    <p class="lead mb-0">
+                        @if (SelectedPeople.Count > 1)
+                        {
+                            @L["NumberOfItemsOnThisPageAreSelected", SelectedPeople.Count]
+                        }
+                        else
+                        {
+                            @L["OneItemOnThisPageIsSelected"]
+                        }
+                    </p>
+                }
+                    
+                <div>
+                    @if ((SelectedPeople.Count == PageSize || SelectedPeople.Count == PersonList.Count) && TotalCount > SelectedPeople.Count)
+                    {
+                        if (!AllPeopleSelected)
+                        {
+                            <Button Clicked="SelectAllItems" Class="mx-1 btn-outline-secondary">@L["SelectAllItems", TotalCount]</Button>
+                        }
+                        else
+                        {
+                            <Button Clicked="ClearSelection" Class="mx-1 btn-outline-secondary">@L["ClearSelection"]</Button>
+                        }
+                    }
+                    
+                    <Button Color="Color.Danger" Class="mx-1" Size="Size.Medium" Clicked="DeleteSelectedPeopleAsync">
+                        <Icon Name="@IconName.Delete" /> @L["Delete"]
+                    </Button>
+                </div>
+            </div>
+            
+            <hr class="my-1 mx-0"/>
+        }
+        <DataGrid TItem="PersonWithNavigationPropertiesDto"
+                  Data="PersonList"
+                  
+                  SelectionMode="DataGridSelectionMode.Multiple"
+                  SelectedRows="SelectedPeople"
+                  RowSelectable="@((args) => CanDeletePerson)"
+                  SelectedRowsChanged="SelectedPersonRowsChanged"
+                  
+                  
+                  
+                  ReadData="OnDataGridReadAsync"
+                  TotalItems="TotalCount"
+                  ShowPager="true"
+                  Responsive="true"
+                  PageSize="PageSize"
+                  Class="datagrid-detail">
+            <LoadingTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                       <RadarSpinner />
+                    </Column>
+                </Row>
+            </LoadingTemplate>
+            <EmptyTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                        <Heading Size="HeadingSize.Is4" TextAlignment="TextAlignment.Center">@L["NoDataAvailable"]</Heading>
+                    </Column>
+                </Row>
+            </EmptyTemplate>   
+            <DataGridColumns>
+                
+                @if (CanDeletePerson && PersonList.Any())
+                {
+                    <DataGridMultiSelectColumn TItem="PersonWithNavigationPropertiesDto" DisplayOrder="-1" Width="30px"></DataGridMultiSelectColumn>
+                }
+                
+                <DataGridEntityActionsColumn TItem="PersonWithNavigationPropertiesDto" @ref="@EntityActionsColumn">
+                    <DisplayTemplate>
+                        <EntityActions TItem="PersonWithNavigationPropertiesDto" EntityActionsColumn="@EntityActionsColumn">
+                            <EntityAction TItem="PersonWithNavigationPropertiesDto"
+                                          Visible="@CanEditPerson"
+                                          Clicked="async () => await OpenEditPersonModalAsync(context)"
+                                          Text="@L["Edit"]"></EntityAction>
+                            <EntityAction TItem="PersonWithNavigationPropertiesDto"
+                                          Visible="@CanDeletePerson"
+                                          Clicked="() => DeletePersonAsync(context)"
+                                          ConfirmationMessage="@(()=> L["DeleteConfirmationMessage"])"
+                                          Text="@L["Delete"]"></EntityAction>
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+                        </EntityActions>
+                    </DisplayTemplate>
+                </DataGridEntityActionsColumn>
+               
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.UserName"
+                      Caption="@L["UserName"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.FirstName"
+                      Caption="@L["FirstName"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.LastName"
+                      Caption="@L["LastName"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.FullNameArabic"
+                      Caption="@L["FullNameArabic"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.Mobile"
+                      Caption="@L["Mobile"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.Phone"
+                      Caption="@L["Phone"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.BirthDate"
+                      Caption="@L["BirthDate"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.MinBalance"
+                      Caption="@L["MinBalance"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.Balance"
+                      Caption="@L["Balance"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.Address"
+                      Caption="@L["Address"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.PosName"
+                      Caption="@L["PosName"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.IsClosed"
+                      Caption="@L["IsClosed"]">
+                    <DisplayTemplate>
+                        @if (context.Person.IsClosed)
+                        {
+                            <Icon TextColor="TextColor.Success" Name="@IconName.Check" />
+                        }
+                        else
+                        {
+                            <Icon TextColor="TextColor.Danger" Name="@IconName.Times" />
+                        }
+                    </DisplayTemplate>
+              </DataGridColumn>
+
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.ClosedDate"
+                      Caption="@L["ClosedDate"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.Order"
+                      Caption="@L["Order"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Person.IsActive"
+                      Caption="@L["IsActive"]">
+                    <DisplayTemplate>
+                        @if (context.Person.IsActive)
+                        {
+                            <Icon TextColor="TextColor.Success" Name="@IconName.Check" />
+                        }
+                        else
+                        {
+                            <Icon TextColor="TextColor.Danger" Name="@IconName.Times" />
+                        }
+                    </DisplayTemplate>
+              </DataGridColumn>
+
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="Region.Name"
+                      Caption="@L["Region"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="IdentityUser.UserName"
+                      Caption="@L["IdentityUser"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="PersonWithNavigationPropertiesDto"
+                      Field="IdentityRole.Name"
+                      Caption="@L["IdentityRole"]">
+              </DataGridColumn>
+
+            </DataGridColumns>
+            
+            
+        </DataGrid>
+    </CardBody>
+</Card>
+
+@* ************************* CREATE MODAL ************************* *@
+<Modal @ref="CreatePersonModal" Closing="@CreatePersonModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        <Form id="CreatePersonForm">
+            <ModalHeader>
+                <ModalTitle>@L["NewPerson"]</ModalTitle>
+                <CloseButton Clicked="CloseCreatePersonModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@NewPersonValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@NewPerson"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["UserName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.UserName"  Role="TextRole.Email" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["FirstName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.FirstName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["LastName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.LastName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["FullNameArabic"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.FullNameArabic"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Mobile"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.Mobile"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Phone"] *</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.Phone"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["BirthDate"]</FieldLabel>
+                            <DateEdit TValue="DateOnly?" InputMode="DateInputMode.Date" @bind-Date="@NewPerson.BirthDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["MinBalance"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@NewPerson.MinBalance"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Balance"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@NewPerson.Balance"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Address"] *</FieldLabel>
+                            <MemoEdit @bind-Text="@NewPerson.Address"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </MemoEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PosName"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewPerson.PosName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@NewPerson.IsClosed" >@L["IsClosed"]</Check>
+                    </Field>
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["ClosedDate"]</FieldLabel>
+                            <DateEdit TValue="DateOnly?" InputMode="DateInputMode.Date" @bind-Date="@NewPerson.ClosedDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Order"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@NewPerson.Order"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@NewPerson.IsActive" >@L["IsActive"]</Check>
+                    </Field>
+
+                    <Field>
+                        <FieldLabel>@L["Region"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewPerson.RegionId">
+                            @foreach (var region in RegionsCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(region.Id)">
+                                    @(region.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["IdentityUser"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewPerson.IdentityUserId">
+                            @foreach (var identityUser in IdentityUsersCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(identityUser.Id)">
+                                    @(identityUser.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["IdentityRole"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewPerson.IdentityRoleId">
+                            @foreach (var identityRole in IdentityRolesCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(identityRole.Id)">
+                                    @(identityRole.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseCreatePersonModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="CreatePersonForm" Clicked="CreatePersonAsync"/>
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@
+    </ModalContent>
+</Modal>
+
+@* ************************* EDIT MODAL ************************* *@
+<Modal @ref="EditPersonModal" Closing="@EditPersonModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-8>*@
+@*//</suite-custom-code-block-8>*@
+        <Form id="EditPersonForm">
+            <ModalHeader>
+                <ModalTitle>@L["Update"]</ModalTitle>
+                <CloseButton Clicked="CloseEditPersonModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@EditingPersonValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@EditingPerson"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["UserName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.UserName"  Role="TextRole.Email" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["FirstName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.FirstName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["LastName"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.LastName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["FullNameArabic"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.FullNameArabic"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Mobile"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.Mobile"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Phone"] *</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.Phone"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["BirthDate"]</FieldLabel>
+                            <DateEdit TValue="DateOnly?" InputMode="DateInputMode.Date" @bind-Date="@EditingPerson.BirthDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["MinBalance"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@EditingPerson.MinBalance"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Balance"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@EditingPerson.Balance"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Address"] *</FieldLabel>
+                            <MemoEdit @bind-Text="@EditingPerson.Address"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </MemoEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PosName"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingPerson.PosName"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@EditingPerson.IsClosed" >@L["IsClosed"]</Check>
+                    </Field>
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["ClosedDate"]</FieldLabel>
+                            <DateEdit TValue="DateOnly?" InputMode="DateInputMode.Date" @bind-Date="@EditingPerson.ClosedDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Order"]</FieldLabel>
+                            <NumericPicker TValue="int" @bind-Value="@EditingPerson.Order"  Decimals="0" >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@EditingPerson.IsActive" >@L["IsActive"]</Check>
+                    </Field>
+
+                    <Field>
+                        <FieldLabel>@L["Region"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingPerson.RegionId">
+                            @foreach (var region in RegionsCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(region.Id)">
+                                    @(region.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["IdentityUser"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingPerson.IdentityUserId">
+                            @foreach (var identityUser in IdentityUsersCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(identityUser.Id)">
+                                    @(identityUser.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["IdentityRole"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingPerson.IdentityRoleId">
+                            @foreach (var identityRole in IdentityRolesCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(identityRole.Id)">
+                                    @(identityRole.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseEditPersonModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="EditPersonForm" Clicked="UpdatePersonAsync" />
+@*//<suite-custom-code-block-9>*@
+@*//</suite-custom-code-block-9>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-10>*@
+@*//</suite-custom-code-block-10>*@
+    </ModalContent>
+</Modal>
+

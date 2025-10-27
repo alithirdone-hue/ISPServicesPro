@@ -1,0 +1,604 @@
+
+
+@page "/bank-payments"
+
+@attribute [Authorize(ISPServicesProPermissions.BankPayments.Default)]
+@using ISPServicesPro.BankPayments
+@using ISPServicesPro.Localization
+@using ISPServicesPro.Shared
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Components.Web
+@using Blazorise
+@using Blazorise.Components
+@using Blazorise.DataGrid
+@using Volo.Abp.BlazoriseUI
+@using Volo.Abp.BlazoriseUI.Components
+@using Volo.Abp.ObjectMapping
+@using Volo.Abp.AspNetCore.Components.Messages
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+
+@using ISPServicesPro.Permissions
+@using Volo.Abp.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components
+@using Volo.Abp.Http.Client
+@inherits ISPServicesProComponentBase
+@inject IBankPaymentsAppService BankPaymentsAppService
+
+@inject IUiMessageService UiMessageService
+@inject AbpBlazorMessageLocalizerHelper<ISPServicesProResource> LH
+@inject IRemoteServiceConfigurationProvider RemoteServiceConfigurationProvider
+@inject NavigationManager NavigationManager
+
+@* ************************* PAGE HEADER ************************* *@
+<PageHeader Title="@L["BankPayments"]" BreadcrumbItems="BreadcrumbItems" Toolbar="Toolbar">
+
+</PageHeader>
+
+@* ************************* SEARCH ************************* *@
+<Card>
+    <CardBody>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+        <Row>
+            <div class="col-md-8 col-lg-10">
+                <div class="mb-3">
+                    <Form id="BankPaymentSearchForm">
+                        <Addons>
+                            <Addon AddonType="AddonType.Body">
+                                <TextEdit @bind-Text="@Filter.FilterText"
+                                        Autofocus="true"
+                                        Placeholder="@L["Search"]">
+                                </TextEdit>
+                            </Addon>
+                            <Addon AddonType="AddonType.End">
+                                <SubmitButton Form="BankPaymentSearchForm" Clicked="GetBankPaymentsAsync">
+                                    <Icon Name="IconName.Search" Class="me-1"></Icon>@L["Search"]
+                                </SubmitButton>
+                            </Addon>
+                        </Addons>
+                    </Form>
+                </div>
+            </div>
+                
+                   <div class="col-md-4 col-lg-2">
+            <div class="mb-3">
+               <Button Color="Color.Primary" Outline Style="width:100%" id="AdvancedFilterSectionToggler"
+                         Clicked="@(() => ShowAdvancedFilters = !ShowAdvancedFilters)">@L["Filters"]
+                         <i aria-hidden="true" class="fa ms-1 @(!ShowAdvancedFilters ? "fa-angle-down" : "fa-angle-up")"></i>
+               </Button>
+            </div>
+       </div>
+        
+        <div style="display: @(!ShowAdvancedFilters ? "none" : "block")"  class="mt-3">
+            <Row>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["SubscriberMobile"]</FieldLabel>
+                        <TextEdit Text="@Filter.SubscriberMobile" TextChanged="@OnSubscriberMobileChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinPaymentValue"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.PaymentValueMin"
+             ValueChanged="@OnPaymentValueMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxPaymentValue"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.PaymentValueMax"
+             ValueChanged="@OnPaymentValueMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinPaymentDate"]</FieldLabel>
+                        <DatePicker TValue="DateTime?"
+            InputMode="DateInputMode.Date"
+            Date="@Filter.PaymentDateMin"
+            DateChanged="@OnPaymentDateMinChangedAsync"
+            Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxPaymentDate"]</FieldLabel>
+                        <DatePicker TValue="DateTime?"
+            InputMode="DateInputMode.Date"
+            Date="@Filter.PaymentDateMax"
+            DateChanged="@OnPaymentDateMaxChangedAsync"
+            Placeholder="@string.Empty" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Notes"]</FieldLabel>
+                        <TextEdit Text="@Filter.Notes" TextChanged="@OnNotesChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Address"]</FieldLabel>
+                        <TextEdit Text="@Filter.Address" TextChanged="@OnAddressChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["NotificationNumber"]</FieldLabel>
+                        <TextEdit Text="@Filter.NotificationNumber" TextChanged="@OnNotificationNumberChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["BankBranch"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.BankBranchId"
+		SelectedValueChanged="@OnBankBranchIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in BankBranchesCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.PersonId"
+		SelectedValueChanged="@OnPersonIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in PeopleCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+            </Row>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+        </div>
+
+        </Row>
+
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+    </CardBody>
+</Card>
+
+@* ************************* DATA GRID ************************* *@
+<Card>
+    <CardBody>        
+        @if (SelectedBankPayments.Any())
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                @if (AllBankPaymentsSelected)
+                {
+                    <p class="lead mb-0">
+                        @L["AllItemsAreSelected", TotalCount]
+                    </p>
+                }
+                else
+                {
+                    <p class="lead mb-0">
+                        @if (SelectedBankPayments.Count > 1)
+                        {
+                            @L["NumberOfItemsOnThisPageAreSelected", SelectedBankPayments.Count]
+                        }
+                        else
+                        {
+                            @L["OneItemOnThisPageIsSelected"]
+                        }
+                    </p>
+                }
+                    
+                <div>
+                    @if ((SelectedBankPayments.Count == PageSize || SelectedBankPayments.Count == BankPaymentList.Count) && TotalCount > SelectedBankPayments.Count)
+                    {
+                        if (!AllBankPaymentsSelected)
+                        {
+                            <Button Clicked="SelectAllItems" Class="mx-1 btn-outline-secondary">@L["SelectAllItems", TotalCount]</Button>
+                        }
+                        else
+                        {
+                            <Button Clicked="ClearSelection" Class="mx-1 btn-outline-secondary">@L["ClearSelection"]</Button>
+                        }
+                    }
+                    
+                    <Button Color="Color.Danger" Class="mx-1" Size="Size.Medium" Clicked="DeleteSelectedBankPaymentsAsync">
+                        <Icon Name="@IconName.Delete" /> @L["Delete"]
+                    </Button>
+                </div>
+            </div>
+            
+            <hr class="my-1 mx-0"/>
+        }
+        <DataGrid TItem="BankPaymentWithNavigationPropertiesDto"
+                  Data="BankPaymentList"
+                  
+                  SelectionMode="DataGridSelectionMode.Multiple"
+                  SelectedRows="SelectedBankPayments"
+                  RowSelectable="@((args) => CanDeleteBankPayment)"
+                  SelectedRowsChanged="SelectedBankPaymentRowsChanged"
+                  
+                  
+                  
+                  ReadData="OnDataGridReadAsync"
+                  TotalItems="TotalCount"
+                  ShowPager="true"
+                  Responsive="true"
+                  PageSize="PageSize"
+                  Class="datagrid-detail">
+            <LoadingTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                       <RadarSpinner />
+                    </Column>
+                </Row>
+            </LoadingTemplate>
+            <EmptyTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                        <Heading Size="HeadingSize.Is4" TextAlignment="TextAlignment.Center">@L["NoDataAvailable"]</Heading>
+                    </Column>
+                </Row>
+            </EmptyTemplate>   
+            <DataGridColumns>
+                
+                @if (CanDeleteBankPayment && BankPaymentList.Any())
+                {
+                    <DataGridMultiSelectColumn TItem="BankPaymentWithNavigationPropertiesDto" DisplayOrder="-1" Width="30px"></DataGridMultiSelectColumn>
+                }
+                
+                <DataGridEntityActionsColumn TItem="BankPaymentWithNavigationPropertiesDto" @ref="@EntityActionsColumn">
+                    <DisplayTemplate>
+                        <EntityActions TItem="BankPaymentWithNavigationPropertiesDto" EntityActionsColumn="@EntityActionsColumn">
+                            <EntityAction TItem="BankPaymentWithNavigationPropertiesDto"
+                                          Visible="@CanEditBankPayment"
+                                          Clicked="async () => await OpenEditBankPaymentModalAsync(context)"
+                                          Text="@L["Edit"]"></EntityAction>
+                            <EntityAction TItem="BankPaymentWithNavigationPropertiesDto"
+                                          Visible="@CanDeleteBankPayment"
+                                          Clicked="() => DeleteBankPaymentAsync(context)"
+                                          ConfirmationMessage="@(()=> L["DeleteConfirmationMessage"])"
+                                          Text="@L["Delete"]"></EntityAction>
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+                        </EntityActions>
+                    </DisplayTemplate>
+                </DataGridEntityActionsColumn>
+               
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.SubscriberMobile"
+                      Caption="@L["SubscriberMobile"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.PaymentValue"
+                      Caption="@L["PaymentValue"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.PaymentDate"
+                      Caption="@L["PaymentDate"]">
+                  <DisplayTemplate>
+                        @context.BankPayment.PaymentDate.ToShortDateString()
+                  </DisplayTemplate>
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.Notes"
+                      Caption="@L["Notes"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.Address"
+                      Caption="@L["Address"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankPayment.NotificationNumber"
+                      Caption="@L["NotificationNumber"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="BankBranch.Name"
+                      Caption="@L["BankBranch"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="BankPaymentWithNavigationPropertiesDto"
+                      Field="Person.FullNameArabic"
+                      Caption="@L["Person"]">
+              </DataGridColumn>
+
+            </DataGridColumns>
+            
+            
+        </DataGrid>
+    </CardBody>
+</Card>
+
+@* ************************* CREATE MODAL ************************* *@
+<Modal @ref="CreateBankPaymentModal" Closing="@CreateBankPaymentModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        <Form id="CreateBankPaymentForm">
+            <ModalHeader>
+                <ModalTitle>@L["NewBankPayment"]</ModalTitle>
+                <CloseButton Clicked="CloseCreateBankPaymentModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@NewBankPaymentValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@NewBankPayment"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["SubscriberMobile"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewBankPayment.SubscriberMobile"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PaymentValue"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@NewBankPayment.PaymentValue"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PaymentDate"]</FieldLabel>
+                            <DateEdit TValue="DateTime" InputMode="DateInputMode.Date" @bind-Date="@NewBankPayment.PaymentDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Notes"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewBankPayment.Notes"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Address"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewBankPayment.Address"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["NotificationNumber"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewBankPayment.NotificationNumber"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <FieldLabel>@L["BankBranch"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewBankPayment.BankBranchId">
+                            @foreach (var bankBranch in BankBranchesCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(bankBranch.Id)">
+                                    @(bankBranch.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewBankPayment.PersonId">
+                            @foreach (var person in PeopleCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(person.Id)">
+                                    @(person.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseCreateBankPaymentModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="CreateBankPaymentForm" Clicked="CreateBankPaymentAsync"/>
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@
+    </ModalContent>
+</Modal>
+
+@* ************************* EDIT MODAL ************************* *@
+<Modal @ref="EditBankPaymentModal" Closing="@EditBankPaymentModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-8>*@
+@*//</suite-custom-code-block-8>*@
+        <Form id="EditBankPaymentForm">
+            <ModalHeader>
+                <ModalTitle>@L["Update"]</ModalTitle>
+                <CloseButton Clicked="CloseEditBankPaymentModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@EditingBankPaymentValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@EditingBankPayment"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["SubscriberMobile"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingBankPayment.SubscriberMobile"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PaymentValue"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@EditingBankPayment.PaymentValue"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["PaymentDate"]</FieldLabel>
+                            <DateEdit TValue="DateTime" InputMode="DateInputMode.Date" @bind-Date="@EditingBankPayment.PaymentDate" >
+                               <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </DateEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Notes"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingBankPayment.Notes"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Address"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingBankPayment.Address"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["NotificationNumber"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingBankPayment.NotificationNumber"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <FieldLabel>@L["BankBranch"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingBankPayment.BankBranchId">
+                            @foreach (var bankBranch in BankBranchesCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(bankBranch.Id)">
+                                    @(bankBranch.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingBankPayment.PersonId">
+                            @foreach (var person in PeopleCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(person.Id)">
+                                    @(person.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseEditBankPaymentModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="EditBankPaymentForm" Clicked="UpdateBankPaymentAsync" />
+@*//<suite-custom-code-block-9>*@
+@*//</suite-custom-code-block-9>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-10>*@
+@*//</suite-custom-code-block-10>*@
+    </ModalContent>
+</Modal>
+

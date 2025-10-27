@@ -1,4 +1,6 @@
-﻿using System.Threading.Tasks;
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Authorization;
+using System.Threading.Tasks;
 using ISPServicesPro.Localization;
 using ISPServicesPro.Permissions;
 using Volo.Abp.AuditLogging.Blazor.Menus;
@@ -89,13 +91,12 @@ public class ISPServicesProMenuContributor : IMenuContributor
 
         //Administration->Identity
         administration.SetSubItemOrder(IdentityProMenus.GroupName, 1);
-        
+
         //Administration->Saas
         administration.SetSubItemOrder(SaasHostMenus.GroupName, 2);
 
         //Administration->OpenIddict
         administration.SetSubItemOrder(OpenIddictProMenus.GroupName, 3);
-        
 
         //Administration->Language Management
         administration.SetSubItemOrder(LanguageManagementMenus.GroupName, 5);
@@ -109,6 +110,86 @@ public class ISPServicesProMenuContributor : IMenuContributor
         //Administration->Settings
         administration.SetSubItemOrder(SettingManagementMenus.GroupName, 8);
 
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.Provinces,
+                l["Menu:Provinces"],
+                url: "/provinces",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.Provinces.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.Regions,
+                l["Menu:Regions"],
+                url: "/regions",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.Regions.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.Banks,
+                l["Menu:Banks"],
+                url: "/banks",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.Banks.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.BankBranches,
+                l["Menu:BankBranches"],
+                url: "/bank-branches",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.BankBranches.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.People,
+                l["Menu:People"],
+                url: "/people",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.People.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.BankPayments,
+                l["Menu:BankPayments"],
+                url: "/bank-payments",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.BankPayments.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.FundingMethods,
+                l["Menu:FundingMethods"],
+                url: "/funding-methods",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.FundingMethods.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.MoneyTransactions,
+                l["Menu:MoneyTransactions"],
+                url: "/money-transactions",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.MoneyTransactions.Default)
+        );
+
+        context.Menu.AddItem(
+            new ApplicationMenuItem(
+                ISPServicesProMenus.InvoicePayments,
+                l["Menu:InvoicePayments"],
+                url: "/invoice-payments",
+                icon: "fa fa-file-alt",
+                requiredPermissionName: ISPServicesProPermissions.InvoicePayments.Default)
+        );
         return Task.CompletedTask;
     }
 }

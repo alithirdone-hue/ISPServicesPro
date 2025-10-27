@@ -1,3 +1,12 @@
+using ISPServicesPro.InvoicePayments;
+using ISPServicesPro.MoneyTransactions;
+using ISPServicesPro.FundingMethods;
+using ISPServicesPro.BankPayments;
+using ISPServicesPro.People;
+using ISPServicesPro.BankBranches;
+using ISPServicesPro.Banks;
+using ISPServicesPro.Regions;
+using ISPServicesPro.Provinces;
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Uow;
@@ -46,15 +55,33 @@ public class ISPServicesProEntityFrameworkCoreModule : AbpModule
     {
         context.Services.AddAbpDbContext<ISPServicesProDbContext>(options =>
         {
-                /* Remove "includeAllEntities: true" to create
-                 * default repositories only for aggregate roots */
+            /* Remove "includeAllEntities: true" to create
+             * default repositories only for aggregate roots */
             options.AddDefaultRepositories(includeAllEntities: true);
+            options.AddRepository<Province, Provinces.EfCoreProvinceRepository>();
+
+            options.AddRepository<Region, Regions.EfCoreRegionRepository>();
+
+            options.AddRepository<Bank, Banks.EfCoreBankRepository>();
+
+            options.AddRepository<BankBranch, BankBranches.EfCoreBankBranchRepository>();
+
+            options.AddRepository<Person, People.EfCorePersonRepository>();
+
+            options.AddRepository<BankPayment, BankPayments.EfCoreBankPaymentRepository>();
+
+            options.AddRepository<FundingMethod, FundingMethods.EfCoreFundingMethodRepository>();
+
+            options.AddRepository<MoneyTransaction, MoneyTransactions.EfCoreMoneyTransactionRepository>();
+
+            options.AddRepository<InvoicePayment, InvoicePayments.EfCoreInvoicePaymentRepository>();
+
         });
 
         Configure<AbpDbContextOptions>(options =>
         {
-                /* The main point to change your DBMS.
-                 * See also ISPServicesProDbContextFactory for EF Core tooling. */
+            /* The main point to change your DBMS.
+             * See also ISPServicesProDbContextFactory for EF Core tooling. */
             options.UseSqlServer();
         });
 

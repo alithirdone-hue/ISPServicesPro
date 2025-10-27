@@ -1,0 +1,610 @@
+
+
+@page "/money-transactions"
+
+@attribute [Authorize(ISPServicesProPermissions.MoneyTransactions.Default)]
+@using ISPServicesPro.MoneyTransactions
+@using ISPServicesPro.Localization
+@using ISPServicesPro.Shared
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Localization
+@using Microsoft.AspNetCore.Components.Web
+@using Blazorise
+@using Blazorise.Components
+@using Blazorise.DataGrid
+@using Volo.Abp.BlazoriseUI
+@using Volo.Abp.BlazoriseUI.Components
+@using Volo.Abp.ObjectMapping
+@using Volo.Abp.AspNetCore.Components.Messages
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+
+@using ISPServicesPro.Permissions
+@using Volo.Abp.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components
+@using Volo.Abp.Http.Client
+@inherits ISPServicesProComponentBase
+@inject IMoneyTransactionsAppService MoneyTransactionsAppService
+
+@inject IUiMessageService UiMessageService
+@inject AbpBlazorMessageLocalizerHelper<ISPServicesProResource> LH
+@inject IRemoteServiceConfigurationProvider RemoteServiceConfigurationProvider
+@inject NavigationManager NavigationManager
+
+@* ************************* PAGE HEADER ************************* *@
+<PageHeader Title="@L["MoneyTransactions"]" BreadcrumbItems="BreadcrumbItems" Toolbar="Toolbar">
+
+</PageHeader>
+
+@* ************************* SEARCH ************************* *@
+<Card>
+    <CardBody>
+@*//<suite-custom-code-block-1>*@
+@*//</suite-custom-code-block-1>*@
+        <Row>
+            <div class="col-md-8 col-lg-10">
+                <div class="mb-3">
+                    <Form id="MoneyTransactionSearchForm">
+                        <Addons>
+                            <Addon AddonType="AddonType.Body">
+                                <TextEdit @bind-Text="@Filter.FilterText"
+                                        Autofocus="true"
+                                        Placeholder="@L["Search"]">
+                                </TextEdit>
+                            </Addon>
+                            <Addon AddonType="AddonType.End">
+                                <SubmitButton Form="MoneyTransactionSearchForm" Clicked="GetMoneyTransactionsAsync">
+                                    <Icon Name="IconName.Search" Class="me-1"></Icon>@L["Search"]
+                                </SubmitButton>
+                            </Addon>
+                        </Addons>
+                    </Form>
+                </div>
+            </div>
+                
+                   <div class="col-md-4 col-lg-2">
+            <div class="mb-3">
+               <Button Color="Color.Primary" Outline Style="width:100%" id="AdvancedFilterSectionToggler"
+                         Clicked="@(() => ShowAdvancedFilters = !ShowAdvancedFilters)">@L["Filters"]
+                         <i aria-hidden="true" class="fa ms-1 @(!ShowAdvancedFilters ? "fa-angle-down" : "fa-angle-up")"></i>
+               </Button>
+            </div>
+       </div>
+        
+        <div style="display: @(!ShowAdvancedFilters ? "none" : "block")"  class="mt-3">
+            <Row>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinValue"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.ValueMin"
+             ValueChanged="@OnValueMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxValue"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.ValueMax"
+             ValueChanged="@OnValueMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinCreditBefore"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.CreditBeforeMin"
+             ValueChanged="@OnCreditBeforeMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxCreditBefore"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.CreditBeforeMax"
+             ValueChanged="@OnCreditBeforeMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MinCreditAfter"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.CreditAfterMin"
+             ValueChanged="@OnCreditAfterMinChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["MaxCreditAfter"]</FieldLabel>
+                        <NumericEdit TValue="double?" 
+             Value="@Filter.CreditAfterMax"
+             ValueChanged="@OnCreditAfterMaxChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Notes"]</FieldLabel>
+                        <TextEdit Text="@Filter.Notes" TextChanged="@OnNotesChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["SmsStatus"]</FieldLabel>
+                        <Select TValue="bool?"
+		SelectedValue="@Filter.SmsStatus"
+		SelectedValueChanged="@OnSmsStatusChangedAsync">
+
+<SelectItem></SelectItem>
+<SelectItem Value="true">@L["Yes"]</SelectItem>
+<SelectItem Value="false">@L["No"]</SelectItem>
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Msg"]</FieldLabel>
+                        <TextEdit Text="@Filter.Msg" TextChanged="@OnMsgChangedAsync" />                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["FundingMethod"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.FundingMethodId"
+		SelectedValueChanged="@OnFundingMethodIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in FundingMethodsCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+                <Column ColumnSize="ColumnSize.Is3">
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid?"
+		SelectedValue="@Filter.PersonId"
+		SelectedValueChanged="@OnPersonIdChangedAsync">
+
+<SelectItem></SelectItem>
+
+@foreach(var item in PeopleCollection)
+{
+	<SelectItem TValue="Guid" Value="@item.Id">
+		@item.DisplayName
+	</SelectItem>
+}
+
+</Select>                       
+                    </Field>
+                </Column>
+            </Row>
+@*//<suite-custom-code-block-2>*@
+@*//</suite-custom-code-block-2>*@
+        </div>
+
+        </Row>
+
+@*//<suite-custom-code-block-3>*@
+@*//</suite-custom-code-block-3>*@
+    </CardBody>
+</Card>
+
+@* ************************* DATA GRID ************************* *@
+<Card>
+    <CardBody>        
+        @if (SelectedMoneyTransactions.Any())
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                @if (AllMoneyTransactionsSelected)
+                {
+                    <p class="lead mb-0">
+                        @L["AllItemsAreSelected", TotalCount]
+                    </p>
+                }
+                else
+                {
+                    <p class="lead mb-0">
+                        @if (SelectedMoneyTransactions.Count > 1)
+                        {
+                            @L["NumberOfItemsOnThisPageAreSelected", SelectedMoneyTransactions.Count]
+                        }
+                        else
+                        {
+                            @L["OneItemOnThisPageIsSelected"]
+                        }
+                    </p>
+                }
+                    
+                <div>
+                    @if ((SelectedMoneyTransactions.Count == PageSize || SelectedMoneyTransactions.Count == MoneyTransactionList.Count) && TotalCount > SelectedMoneyTransactions.Count)
+                    {
+                        if (!AllMoneyTransactionsSelected)
+                        {
+                            <Button Clicked="SelectAllItems" Class="mx-1 btn-outline-secondary">@L["SelectAllItems", TotalCount]</Button>
+                        }
+                        else
+                        {
+                            <Button Clicked="ClearSelection" Class="mx-1 btn-outline-secondary">@L["ClearSelection"]</Button>
+                        }
+                    }
+                    
+                    <Button Color="Color.Danger" Class="mx-1" Size="Size.Medium" Clicked="DeleteSelectedMoneyTransactionsAsync">
+                        <Icon Name="@IconName.Delete" /> @L["Delete"]
+                    </Button>
+                </div>
+            </div>
+            
+            <hr class="my-1 mx-0"/>
+        }
+        <DataGrid TItem="MoneyTransactionWithNavigationPropertiesDto"
+                  Data="MoneyTransactionList"
+                  
+                  SelectionMode="DataGridSelectionMode.Multiple"
+                  SelectedRows="SelectedMoneyTransactions"
+                  RowSelectable="@((args) => CanDeleteMoneyTransaction)"
+                  SelectedRowsChanged="SelectedMoneyTransactionRowsChanged"
+                  
+                  
+                  
+                  ReadData="OnDataGridReadAsync"
+                  TotalItems="TotalCount"
+                  ShowPager="true"
+                  Responsive="true"
+                  PageSize="PageSize"
+                  Class="datagrid-detail">
+            <LoadingTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                       <RadarSpinner />
+                    </Column>
+                </Row>
+            </LoadingTemplate>
+            <EmptyTemplate>
+                <Row Class="w-100 align-items-center" Style="height: 150px;">
+                    <Column>
+                        <Heading Size="HeadingSize.Is4" TextAlignment="TextAlignment.Center">@L["NoDataAvailable"]</Heading>
+                    </Column>
+                </Row>
+            </EmptyTemplate>   
+            <DataGridColumns>
+                
+                @if (CanDeleteMoneyTransaction && MoneyTransactionList.Any())
+                {
+                    <DataGridMultiSelectColumn TItem="MoneyTransactionWithNavigationPropertiesDto" DisplayOrder="-1" Width="30px"></DataGridMultiSelectColumn>
+                }
+                
+                <DataGridEntityActionsColumn TItem="MoneyTransactionWithNavigationPropertiesDto" @ref="@EntityActionsColumn">
+                    <DisplayTemplate>
+                        <EntityActions TItem="MoneyTransactionWithNavigationPropertiesDto" EntityActionsColumn="@EntityActionsColumn">
+                            <EntityAction TItem="MoneyTransactionWithNavigationPropertiesDto"
+                                          Visible="@CanEditMoneyTransaction"
+                                          Clicked="async () => await OpenEditMoneyTransactionModalAsync(context)"
+                                          Text="@L["Edit"]"></EntityAction>
+                            <EntityAction TItem="MoneyTransactionWithNavigationPropertiesDto"
+                                          Visible="@CanDeleteMoneyTransaction"
+                                          Clicked="() => DeleteMoneyTransactionAsync(context)"
+                                          ConfirmationMessage="@(()=> L["DeleteConfirmationMessage"])"
+                                          Text="@L["Delete"]"></EntityAction>
+@*//<suite-custom-code-block-4>*@
+@*//</suite-custom-code-block-4>*@
+                        </EntityActions>
+                    </DisplayTemplate>
+                </DataGridEntityActionsColumn>
+               
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.Value"
+                      Caption="@L["Value"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.CreditBefore"
+                      Caption="@L["CreditBefore"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.CreditAfter"
+                      Caption="@L["CreditAfter"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.Notes"
+                      Caption="@L["Notes"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.SmsStatus"
+                      Caption="@L["SmsStatus"]">
+                    <DisplayTemplate>
+                        @if (context.MoneyTransaction.SmsStatus)
+                        {
+                            <Icon TextColor="TextColor.Success" Name="@IconName.Check" />
+                        }
+                        else
+                        {
+                            <Icon TextColor="TextColor.Danger" Name="@IconName.Times" />
+                        }
+                    </DisplayTemplate>
+              </DataGridColumn>
+
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="MoneyTransaction.Msg"
+                      Caption="@L["Msg"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="FundingMethod.Title"
+                      Caption="@L["FundingMethod"]">
+              </DataGridColumn>
+
+              <DataGridColumn TItem="MoneyTransactionWithNavigationPropertiesDto"
+                      Field="Person.FullNameArabic"
+                      Caption="@L["Person"]">
+              </DataGridColumn>
+
+            </DataGridColumns>
+            
+            
+        </DataGrid>
+    </CardBody>
+</Card>
+
+@* ************************* CREATE MODAL ************************* *@
+<Modal @ref="CreateMoneyTransactionModal" Closing="@CreateMoneyTransactionModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-5>*@
+@*//</suite-custom-code-block-5>*@
+        <Form id="CreateMoneyTransactionForm">
+            <ModalHeader>
+                <ModalTitle>@L["NewMoneyTransaction"]</ModalTitle>
+                <CloseButton Clicked="CloseCreateMoneyTransactionModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@NewMoneyTransactionValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@NewMoneyTransaction"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Value"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@NewMoneyTransaction.Value"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["CreditBefore"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@NewMoneyTransaction.CreditBefore"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["CreditAfter"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@NewMoneyTransaction.CreditAfter"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Notes"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewMoneyTransaction.Notes"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@NewMoneyTransaction.SmsStatus" >@L["SmsStatus"]</Check>
+                    </Field>
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Msg"]</FieldLabel>
+                            <TextEdit @bind-Text="@NewMoneyTransaction.Msg"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <FieldLabel>@L["FundingMethod"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewMoneyTransaction.FundingMethodId">
+                            @foreach (var fundingMethod in FundingMethodsCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(fundingMethod.Id)">
+                                    @(fundingMethod.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@NewMoneyTransaction.PersonId">
+                            @foreach (var person in PeopleCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(person.Id)">
+                                    @(person.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseCreateMoneyTransactionModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="CreateMoneyTransactionForm" Clicked="CreateMoneyTransactionAsync"/>
+@*//<suite-custom-code-block-6>*@
+@*//</suite-custom-code-block-6>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-7>*@
+@*//</suite-custom-code-block-7>*@
+    </ModalContent>
+</Modal>
+
+@* ************************* EDIT MODAL ************************* *@
+<Modal @ref="EditMoneyTransactionModal" Closing="@EditMoneyTransactionModal.CancelClosingModalWhenFocusLost">
+    <ModalContent Centered="true">
+@*//<suite-custom-code-block-8>*@
+@*//</suite-custom-code-block-8>*@
+        <Form id="EditMoneyTransactionForm">
+            <ModalHeader>
+                <ModalTitle>@L["Update"]</ModalTitle>
+                <CloseButton Clicked="CloseEditMoneyTransactionModalAsync" />
+            </ModalHeader>
+            <ModalBody>
+                <Validations @ref="@EditingMoneyTransactionValidations"
+                            Mode="ValidationMode.Auto"
+                            Model="@EditingMoneyTransaction"
+                            ValidateOnLoad="false">
+                    
+                    
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Value"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@EditingMoneyTransaction.Value"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["CreditBefore"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@EditingMoneyTransaction.CreditBefore"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["CreditAfter"]</FieldLabel>
+                            <NumericPicker TValue="double" @bind-Value="@EditingMoneyTransaction.CreditAfter"   >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                             </NumericPicker>
+                        </Field>
+                     </Validation>
+
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Notes"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingMoneyTransaction.Notes"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <Check TValue="bool" @bind-Checked="@EditingMoneyTransaction.SmsStatus" >@L["SmsStatus"]</Check>
+                    </Field>
+
+                    <Validation MessageLocalizer="@LH.Localize">
+                        <Field>
+                            <FieldLabel>@L["Msg"]</FieldLabel>
+                            <TextEdit @bind-Text="@EditingMoneyTransaction.Msg"  >
+                                <Feedback>
+                                    <ValidationError />
+                                </Feedback>
+                            </TextEdit>
+                        </Field>
+                    </Validation>
+
+
+                    <Field>
+                        <FieldLabel>@L["FundingMethod"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingMoneyTransaction.FundingMethodId">
+                            @foreach (var fundingMethod in FundingMethodsCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(fundingMethod.Id)">
+                                    @(fundingMethod.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    <Field>
+                        <FieldLabel>@L["Person"]</FieldLabel>
+                        <Select TValue="Guid" @bind-SelectedValue="@EditingMoneyTransaction.PersonId">
+                            @foreach (var person in PeopleCollection)
+                            {
+                                <SelectItem TValue="Guid" Value="@(person.Id)">
+                                    @(person.DisplayName)
+                                </SelectItem>
+                            }
+                        </Select>
+                    </Field>
+
+
+                    
+                    
+                </Validations>
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary"
+                        Clicked="CloseEditMoneyTransactionModalAsync">
+                    @L["Cancel"]
+                </Button>
+                <SubmitButton Form="EditMoneyTransactionForm" Clicked="UpdateMoneyTransactionAsync" />
+@*//<suite-custom-code-block-9>*@
+@*//</suite-custom-code-block-9>*@
+            </ModalFooter>
+        </Form>
+@*//<suite-custom-code-block-10>*@
+@*//</suite-custom-code-block-10>*@
+    </ModalContent>
+</Modal>
+
